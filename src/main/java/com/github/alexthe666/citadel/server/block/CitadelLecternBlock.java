@@ -8,8 +8,9 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.level.BlockGetter;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.LecternBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
@@ -30,18 +31,18 @@ public class CitadelLecternBlock extends LecternBlock {
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hitResult) {
         BlockEntity blockEntity = level.getBlockEntity(pos);
-        if (level.isClientSide && blockEntity instanceof CitadelLecternBlockEntity lecternBlockEntity && lecternBlockEntity.hasBook()) {
+        if (level.isClientSide() && blockEntity instanceof CitadelLecternBlockEntity lecternBlockEntity && lecternBlockEntity.hasBook()) {
             ItemStack book = lecternBlockEntity.getBook();
-            if (!book.isEmpty() && !player.getCooldowns().isOnCooldown(book.getItem())) {
+            if (!book.isEmpty() && !player.getCooldowns().isOnCooldown(book)) {
                 book.use(level, player, InteractionHand.MAIN_HAND);
             }
         }
-        return InteractionResult.sidedSuccess(level.isClientSide);
+        return InteractionResult.SUCCESS;
     }
 
 
     @Override
-    public int getAnalogOutputSignal(BlockState state, Level level, BlockPos pos) {
+    public int getAnalogOutputSignal(BlockState state, Level level, BlockPos pos, Direction direction) {
         if (state.getValue(HAS_BOOK)) {
             BlockEntity blockentity = level.getBlockEntity(pos);
             if (blockentity instanceof CitadelLecternBlockEntity) {
@@ -53,18 +54,16 @@ public class CitadelLecternBlock extends LecternBlock {
     }
 
     @Override
-    public void onRemove(BlockState state, Level level, BlockPos pos, BlockState replaceState, boolean b) {
-        if (!state.is(replaceState.getBlock())) {
-            if (state.getValue(HAS_BOOK)) {
-                this.popCitadelBook(state, level, pos);
-            }
-
-            if (state.getValue(POWERED)) {
-                level.updateNeighborsAt(pos.below(), this);
-            }
-
-            super.onRemove(state, level, pos, replaceState, b);
+    protected void affectNeighborsAfterRemoval(BlockState state, ServerLevel level, BlockPos pos, boolean movedByPiston) {
+        if (state.getValue(HAS_BOOK)) {
+            this.popCitadelBook(state, level, pos);
         }
+
+        if (state.getValue(POWERED)) {
+            level.updateNeighborsAt(pos.below(), this);
+        }
+
+        super.affectNeighborsAfterRemoval(state, level, pos, movedByPiston);
     }
 
     private void popCitadelBook(BlockState state, Level level, BlockPos pos) {
@@ -82,7 +81,8 @@ public class CitadelLecternBlock extends LecternBlock {
 
     }
 
-    public ItemStack getCloneItemStack(BlockState state, HitResult target, BlockGetter level, BlockPos pos, Player player) {
+    @Override
+    public ItemStack getCloneItemStack(LevelReader level, BlockPos pos, BlockState state, boolean includeData, Player player) {
         return new ItemStack(Items.LECTERN);
     }
 }

@@ -1,22 +1,19 @@
 package com.github.alexthe666.citadel.client;
 
-import com.github.alexthe666.citadel.client.shader.CitadelInternalShaders;
-import com.mojang.blaze3d.vertex.DefaultVertexFormat;
-import net.minecraft.client.renderer.ShaderInstance;
-import net.minecraft.resources.ResourceLocation;
+import com.github.alexthe666.citadel.client.render.CitadelLecternRenderer;
+import net.minecraft.client.core.registries.BuiltInClientRegistries;
+import net.minecraft.core.Registry;
+import net.minecraft.resources.Identifier;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.RegisterShadersEvent;
+import net.neoforged.neoforge.client.event.InitializeClientRegistriesEvent;
 
-@EventBusSubscriber(value = Dist.CLIENT, bus = EventBusSubscriber.Bus.MOD)
+@EventBusSubscriber(value = Dist.CLIENT)
 public class ClientEvents {
+
     @SubscribeEvent
-    public static void registerShaders(final RegisterShadersEvent e) {
-        try {
-            e.registerShader(new ShaderInstance(e.getResourceProvider(), ResourceLocation.parse("citadel:rendertype_rainbow_aura"), DefaultVertexFormat.POSITION_TEX_COLOR), CitadelInternalShaders::setRenderTypeRainbowAura);
-        } catch (Exception exception) {
-            exception.printStackTrace();
-        }
+    public static void registerClientRegistries(final InitializeClientRegistriesEvent event) {
+        Registry.register(BuiltInClientRegistries.BLOCK_ENTITY_RENDERER, Identifier.parse("citadel:lectern"), (net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider) CitadelLecternRenderer::new);
     }
 }

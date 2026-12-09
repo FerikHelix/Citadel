@@ -8,59 +8,61 @@ import java.util.WeakHashMap;
 
 import com.google.common.collect.ImmutableList;
 
-import net.minecraft.world.level.levelgen.SurfaceRules;
+import net.minecraft.world.level.levelgen.material.MaterialRules;
+import net.minecraft.world.level.levelgen.material.condition.MaterialCondition;
+import net.minecraft.world.level.levelgen.material.rule.MaterialRule;
 
 public class SurfaceRulesManager {
-    private static final List<SurfaceRules.RuleSource> OVERWORLD_REGISTRY = new ArrayList();
-    private static final List<SurfaceRules.RuleSource> NETHER_REGISTRY = new ArrayList();
-    private static final List<SurfaceRules.RuleSource> END_REGISTRY = new ArrayList();
-    private static final List<SurfaceRules.RuleSource> CAVE_REGISTRY = new ArrayList();
+    private static final List<MaterialRule> OVERWORLD_REGISTRY = new ArrayList<>();
+    private static final List<MaterialRule> NETHER_REGISTRY = new ArrayList<>();
+    private static final List<MaterialRule> END_REGISTRY = new ArrayList<>();
+    private static final List<MaterialRule> CAVE_REGISTRY = new ArrayList<>();
 
-    private static final Map<SurfaceRules.RuleSource, SurfaceRules.RuleSource> MERGED_RULES = Collections.synchronizedMap(new WeakHashMap<>());
+    private static final Map<MaterialRule, MaterialRule> MERGED_RULES = Collections.synchronizedMap(new WeakHashMap<>());
 
     public SurfaceRulesManager() {
     }
 
-    public static void registerOverworldSurfaceRule(SurfaceRules.ConditionSource condition, SurfaceRules.RuleSource rule) {
-        registerOverworldSurfaceRule(SurfaceRules.ifTrue(condition, rule));
+    public static void registerOverworldSurfaceRule(MaterialCondition condition, MaterialRule rule) {
+        registerOverworldSurfaceRule(MaterialRules.ifTrue(condition, rule));
     }
 
-    public static void registerOverworldSurfaceRule(SurfaceRules.RuleSource rule) {
+    public static void registerOverworldSurfaceRule(MaterialRule rule) {
         OVERWORLD_REGISTRY.add(rule);
     }
 
-    public static void registerNetherSurfaceRule(SurfaceRules.ConditionSource condition, SurfaceRules.RuleSource rule) {
-        registerNetherSurfaceRule(SurfaceRules.ifTrue(condition, rule));
+    public static void registerNetherSurfaceRule(MaterialCondition condition, MaterialRule rule) {
+        registerNetherSurfaceRule(MaterialRules.ifTrue(condition, rule));
     }
 
-    public static void registerNetherSurfaceRule(SurfaceRules.RuleSource rule) {
+    public static void registerNetherSurfaceRule(MaterialRule rule) {
         NETHER_REGISTRY.add(rule);
     }
 
-    public static void registerEndSurfaceRule(SurfaceRules.ConditionSource condition, SurfaceRules.RuleSource rule) {
-        registerEndSurfaceRule(SurfaceRules.ifTrue(condition, rule));
+    public static void registerEndSurfaceRule(MaterialCondition condition, MaterialRule rule) {
+        registerEndSurfaceRule(MaterialRules.ifTrue(condition, rule));
     }
 
-    public static void registerEndSurfaceRule(SurfaceRules.RuleSource rule) {
+    public static void registerEndSurfaceRule(MaterialRule rule) {
         END_REGISTRY.add(rule);
     }
 
-    public static void registerCaveSurfaceRule(SurfaceRules.ConditionSource condition, SurfaceRules.RuleSource rule) {
-        registerCaveSurfaceRule(SurfaceRules.ifTrue(condition, rule));
+    public static void registerCaveSurfaceRule(MaterialCondition condition, MaterialRule rule) {
+        registerCaveSurfaceRule(MaterialRules.ifTrue(condition, rule));
     }
 
-    public static void registerCaveSurfaceRule(SurfaceRules.RuleSource rule) {
+    public static void registerCaveSurfaceRule(MaterialRule rule) {
         CAVE_REGISTRY.add(rule);
     }
 
-    public static SurfaceRules.RuleSource mergeRules(SurfaceRules.RuleSource prev, List<SurfaceRules.RuleSource> toMerge) {
-        ImmutableList.Builder<SurfaceRules.RuleSource> builder = ImmutableList.builder();
+    public static MaterialRule mergeRules(MaterialRule prev, List<MaterialRule> toMerge) {
+        ImmutableList.Builder<MaterialRule> builder = ImmutableList.builder();
         builder.addAll(toMerge);
         builder.add(prev);
-        return SurfaceRules.sequence(builder.build().toArray(SurfaceRules.RuleSource[]::new));
+        return MaterialRules.sequence(builder.build());
     }
 
-    public static SurfaceRules.RuleSource mergeOverworldRules(SurfaceRules.RuleSource rulesIn) {
+    public static MaterialRule mergeOverworldRules(MaterialRule rulesIn) {
         return MERGED_RULES.computeIfAbsent(rulesIn, r -> mergeRules(r, OVERWORLD_REGISTRY));
     }
 }

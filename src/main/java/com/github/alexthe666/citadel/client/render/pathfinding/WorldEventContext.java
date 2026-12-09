@@ -1,12 +1,10 @@
 package com.github.alexthe666.citadel.client.render.pathfinding;
 
-import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.gizmos.Gizmos;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 
 public class WorldEventContext {
@@ -17,13 +15,10 @@ public class WorldEventContext {
         // singleton
     }
 
-    public MultiBufferSource.BufferSource bufferSource;
-    public PoseStack poseStack;
     public float partialTicks;
     public ClientLevel clientLevel;
     public LocalPlayer clientPlayer;
     public ItemStack mainHandItem;
-
 
     /**
      * In chunks
@@ -32,30 +27,21 @@ public class WorldEventContext {
 
     public void renderWorldLastEvent(final RenderLevelStageEvent event)
     {
-        bufferSource = WorldRenderMacros.getBufferSource();
-        poseStack = event.getPoseStack();
-        partialTicks = event.getPartialTick().getGameTimeDeltaTicks();
+        partialTicks = Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaTicks();
         clientLevel = Minecraft.getInstance().level;
         clientPlayer = Minecraft.getInstance().player;
+        if (clientPlayer == null) {
+            return;
+        }
         mainHandItem = clientPlayer.getMainHandItem();
         clientRenderDist = Minecraft.getInstance().options.renderDistance().get();
 
-        final Vec3 cameraPos = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
-        poseStack.pushPose();
-        poseStack.translate(-cameraPos.x(), -cameraPos.y(), -cameraPos.z());
-
-        if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_CUTOUT_MIPPED_BLOCKS_BLOCKS)
+        if (event instanceof RenderLevelStageEvent.AfterOpaqueBlocks)
         {
-            PathfindingDebugRenderer.render(this);
-
-            bufferSource.endBatch();
+            try (Gizmos.TemporaryCollection ignored = Minecraft.getInstance().levelRenderer.collectPerFrameRenderThreadGizmos())
+            {
+                PathfindingDebugRenderer.render(this);
+            }
         }
-        else if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_TRIPWIRE_BLOCKS)
-        {
-            bufferSource.endBatch();
-        }
-
-        poseStack.popPose();
     }
-
 }

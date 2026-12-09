@@ -2,8 +2,9 @@ package com.github.alexthe666.citadel.server.block;
 
 import com.github.alexthe666.citadel.Citadel;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.HolderLookup;
-import net.minecraft.nbt.CompoundTag;
+import net.minecraft.core.HolderGetter;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.world.Clearable;
@@ -131,20 +132,16 @@ public class CitadelLecternBlockEntity extends BlockEntity implements Clearable,
     }
 
     @Override
-    public void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
-        if (tag.contains("Book", 10)) {
-            this.book = ItemStack.parse(registries, tag.getCompound("Book")).orElse(ItemStack.EMPTY);
-        } else {
-            this.book = ItemStack.EMPTY;
-        }
+    protected void loadAdditional(ValueInput input) {
+        super.loadAdditional(input);
+        this.book = input.read("Book", ItemStack.CODEC).orElse(ItemStack.EMPTY);
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
+    protected void saveAdditional(ValueOutput output) {
+        super.saveAdditional(output);
         if (!this.getBook().isEmpty()) {
-            tag.put("Book", this.getBook().save(registries));
+            output.store("Book", ItemStack.CODEC, this.getBook());
         }
     }
 
@@ -161,7 +158,7 @@ public class CitadelLecternBlockEntity extends BlockEntity implements Clearable,
     }
 
     @Override
-    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+    public net.minecraft.nbt.CompoundTag getUpdateTag(HolderGetter.Provider registries) {
         return this.saveWithoutMetadata(registries);
     }
 

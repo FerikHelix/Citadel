@@ -1,22 +1,15 @@
 package com.github.alexthe666.citadel.client.gui;
 
-import com.github.alexthe666.citadel.Citadel;
 import com.github.alexthe666.citadel.client.gui.data.EntityLinkData;
-import com.mojang.blaze3d.platform.Lighting;
-import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.components.Button;
-import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
-import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.client.gui.screens.social.EntityPortraitWidget;
+import net.minecraft.client.renderer.entity.state.EntityRenderState;
 import net.minecraft.network.chat.CommonComponents;
-import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
-import org.joml.Matrix4f;
-import org.joml.Quaternionf;
-import org.joml.Vector3f;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -25,7 +18,6 @@ import java.util.Map;
 public class EntityLinkButton extends Button {
 
     private static final Map<EntityType<?>, Entity> renderedEntities = new HashMap<>();
-    private static final Quaternionf ENTITY_ROTATION = (new Quaternionf()).rotationXYZ((float) Math.toRadians(30), (float) Math.toRadians(130), (float) Math.PI);
     private final EntityLinkData data;
     private final GuiBasicBook bookGUI;
 
@@ -35,69 +27,55 @@ public class EntityLinkButton extends Button {
         this.bookGUI = bookGUI;
     }
 
-    public void renderWidget(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTicks) {
-        int lvt_5_1_ = 0;
-        int lvt_6_1_ = 30;
+    @Override
+    protected void extractContents(GuiGraphicsExtractor guiGraphics) {
         float f = (float) data.scale();
-        guiGraphics.pose().pushPose();
-        guiGraphics.pose().translate(this.getX(), this.getY(), 0);
-        guiGraphics.pose().scale(f, f, 1);
-        this.drawBtn(false, guiGraphics, 0, 0, lvt_5_1_, lvt_6_1_, 24, 24);
+        int x = this.getX();
+        int y = this.getY();
+        int size = Math.round(24 * f);
+
+        drawBtn(false, guiGraphics, x, y, 0, 30, size, size);
+
         Entity model = renderedEntities.get(data.entity());
         if (model == null) {
-            Entity newEntity = data.entity().create(Minecraft.getInstance().level);
+            Entity newEntity = data.entity().create(Minecraft.getInstance().level, net.minecraft.world.entity.EntitySpawnReason.MOB_SUMMONED);
             if (newEntity != null) {
                 renderedEntities.put(data.entity(), newEntity);
             }
             model = renderedEntities.get(data.entity());
         }
 
-        guiGraphics.enableScissor(this.getX() + Math.round(f * 4), this.getY() + Math.round(f * 4), this.getX() + Math.round(f * 20), this.getY() + Math.round(f * 20));
         if (model != null) {
             model.tickCount = Minecraft.getInstance().player.tickCount;
-            float renderScale = (float) (data.entityScale() * f * 10);
-            renderEntityInInventory(guiGraphics, 11 + (int) (data.offsetX() * data.entityScale()), 22 + (int) (data.offsetY() * data.entityScale()), renderScale, ENTITY_ROTATION, model);
+            EntityRenderState renderState = GuiBasicBook.createEntityRenderState(model);
+            int x0 = x + Math.round(f * 4);
+            int y0 = y + Math.round(f * 4);
+            int x1 = x + Math.round(f * 20);
+            int y1 = y + Math.round(f * 20);
+            guiGraphics.enableScissor(x0, y0, x1, y1);
+            EntityPortraitWidget.extractEntityInInventoryFollowsMouse(
+                guiGraphics, x0, y0, x1, y1, size * 0.45F, 0.0625F, 0.025F, renderState
+            );
+            guiGraphics.disableScissor();
         }
-        guiGraphics.disableScissor();
-        if (this.isHovered) {
+
+        boolean hovered = this.isHovered();
+        if (hovered) {
             bookGUI.setEntityTooltip(this.data.hoverText());
-            lvt_5_1_ = 48;
-        } else {
-            lvt_5_1_ = 24;
         }
-        this.drawBtn(!this.isHovered, guiGraphics, 0, 0, lvt_5_1_, lvt_6_1_, 24, 24);
-        guiGraphics.pose().popPose();
+        drawBtn(!hovered, guiGraphics, x, y, 0, hovered ? 48 : 24, size, size);
     }
 
-    public void drawBtn(boolean color, GuiGraphics guiGraphics, int p_238474_2_, int p_238474_3_, int p_238474_4_, int p_238474_5_, int p_238474_6_, int p_238474_7_) {
+    public void drawBtn(boolean color, GuiGraphicsExtractor guiGraphics, int x, int y, int u, int v, int width, int height) {
         if (color) {
             int widgetColor = bookGUI.getWidgetColor();
             int r = (widgetColor & 0xFF0000) >> 16;
             int g = (widgetColor & 0xFF00) >> 8;
             int b = (widgetColor & 0xFF);
-            BookBlit.blitWithColor(guiGraphics, bookGUI.getBookWidgetTexture(),  p_238474_2_, p_238474_3_, 0, (float) p_238474_4_, (float) p_238474_5_, p_238474_6_, p_238474_7_, 256, 256, r, g, b, 255);
+            BookBlit.blitWithColor(guiGraphics, bookGUI.getBookWidgetTexture(), x, y, 0, (float) u, (float) v, width, height, 256, 256, r, g, b, 255);
         } else {
-            guiGraphics.blit(bookGUI.getBookWidgetTexture(), p_238474_2_, p_238474_3_, 0, (float) p_238474_4_, (float) p_238474_5_, p_238474_6_, p_238474_7_, 256, 256);
+            guiGraphics.blit(GuiPipeline.TEXTURED, bookGUI.getBookWidgetTexture(), x, y, u, v, width, height, 256, 256);
         }
-    }
-
-
-    public void renderEntityInInventory(GuiGraphics guiGraphics, int xPos, int yPos, float scale, Quaternionf rotation, Entity entity) {
-        guiGraphics.pose().pushPose();
-        guiGraphics.pose().translate(xPos, yPos, 50.0D);
-        guiGraphics.pose().mulPose((new Matrix4f()).scaling(scale, scale,  (-scale)));
-        guiGraphics.pose().mulPose(rotation);
-
-        Vector3f light0 = new Vector3f(1, -1.0F, -1.0F).normalize();
-        Vector3f light1 = new Vector3f(-1, 1.0F, 1.0F).normalize();
-        RenderSystem.setShaderLights(light0, light1);
-        EntityRenderDispatcher entityrenderdispatcher = Minecraft.getInstance().getEntityRenderDispatcher();
-        entityrenderdispatcher.setRenderShadow(false);
-        RenderSystem.runAsFancy(() -> entityrenderdispatcher.render(entity, 0.0D, 0.0D, 0.0D, 0.0F, 1.0F, guiGraphics.pose(), guiGraphics.bufferSource(), 15728880));
-        guiGraphics.flush();
-        entityrenderdispatcher.setRenderShadow(true);
-        guiGraphics.pose().popPose();
-        Lighting.setupFor3DItems();
     }
 
 }

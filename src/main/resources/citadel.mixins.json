@@ -15,14 +15,10 @@
     "SmithingMenuMixin"
   ],
   "client": [
-    "client.AbstractClientPlayerMixin",
-    "client.ClientLevelMixin",
+    "client.EntityRendererMixin",
     "client.HumanoidModelMixin",
-    "client.ItemBlockRenderTypesMixin",
-    "client.LevelRendererMixin",
-    "client.LivingEntityRendererMixin",
-    "client.SoundEngineMixin",
-    "client.SplashRendererMixin"
+    "client.SkyRendererMixin",
+    "client.SoundEngineMixin"
   ],
   "injectors": {
     "defaultRequire": 1

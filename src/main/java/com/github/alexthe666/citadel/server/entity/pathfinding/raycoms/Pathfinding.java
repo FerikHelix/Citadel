@@ -5,9 +5,7 @@ package com.github.alexthe666.citadel.server.entity.pathfinding.raycoms;
 
 import com.github.alexthe666.citadel.Citadel;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.util.thread.BlockableEventLoop;
-import net.neoforged.fml.LogicalSide;
-import net.neoforged.neoforge.common.util.LogicalSidedProvider;
+import net.neoforged.neoforge.server.ServerLifecycleHooks;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.concurrent.*;
@@ -51,16 +49,12 @@ public final class Pathfinding {
 
         @Override
         public Thread newThread(final @NotNull Runnable runnable) throws RuntimeException {
-            BlockableEventLoop<?> workqueue = LogicalSidedProvider.WORKQUEUE.get(LogicalSide.SERVER);
+            MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
             ClassLoader classLoader;
-            if (workqueue.isSameThread()) {
+            if (server == null || server.isSameThread()) {
                 classLoader = Thread.currentThread().getContextClassLoader();
-            } else if (workqueue instanceof MinecraftServer server){
-               classLoader = server.getRunningThread().getContextClassLoader();
             } else {
-                classLoader = CompletableFuture.supplyAsync(() -> Thread.currentThread().getContextClassLoader(), workqueue).orTimeout(10, TimeUnit.SECONDS).exceptionally((ex)-> {
-                    throw new RuntimeException(String.format("Couldn't join threads within timeout range. Tried joining '%s' on '%s'", Thread.currentThread().getName(), workqueue.name()));
-                }).join();
+                classLoader = server.getRunningThread().getContextClassLoader();
             }
             final Thread thread = new Thread(runnable, "Citadel Pathfinding Worker #" + (id++));
             thread.setDaemon(true);

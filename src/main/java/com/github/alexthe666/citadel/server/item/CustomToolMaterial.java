@@ -1,17 +1,25 @@
 package com.github.alexthe666.citadel.server.item;
 
+import net.minecraft.tags.ItemTags;
 import net.minecraft.tags.TagKey;
-import net.minecraft.world.item.Tier;
+import net.minecraft.world.item.ToolMaterial;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.level.block.Block;
 
-public class CustomToolMaterial implements Tier {
-   private String name;
-   private int harvestLevel;
-   private int durability;
-   private float damage;
-   private float speed;
-   private int enchantability;
+/**
+ * Data holder for Citadel's configurable tool materials.
+ * <p>
+ * Minecraft 26.4 removed {@code Tier} in favour of the data-component based
+ * {@link ToolMaterial} record, so this class exposes the same values and can be
+ * converted into a {@link ToolMaterial} when an item is built.
+ */
+public class CustomToolMaterial {
+    private String name;
+    private int harvestLevel;
+    private int durability;
+    private float damage;
+    private float speed;
+    private int enchantability;
     private Ingredient ingredient = null;
     private final TagKey<Block> incorrectDrops;
 
@@ -29,41 +37,39 @@ public class CustomToolMaterial implements Tier {
         return name;
     }
 
-    @Override
     public int getUses() {
         return durability;
     }
 
-    @Override
     public float getSpeed() {
         return speed;
     }
 
-    @Override
     public float getAttackDamageBonus() {
         return damage;
     }
 
-    @Override
     public TagKey<Block> getIncorrectBlocksForDrops() {
         return incorrectDrops;
     }
 
-    public int getLevel() {
+    public float getLevel() {
         return harvestLevel;
     }
 
-    @Override
     public int getEnchantmentValue() {
         return enchantability;
     }
 
-    @Override
     public Ingredient getRepairIngredient() {
-        return ingredient == null ? Ingredient.EMPTY : ingredient;
+        return ingredient == null ? Ingredient.of(net.minecraft.core.HolderSet.empty()) : ingredient;
     }
 
-    public void setRepairMaterial(Ingredient ingredient){
+    public void setRepairMaterial(Ingredient ingredient) {
         this.ingredient = ingredient;
+    }
+
+    public ToolMaterial toToolMaterial() {
+        return new ToolMaterial(incorrectDrops, durability, speed, damage, enchantability, ItemTags.IRON_TOOL_MATERIALS);
     }
 }

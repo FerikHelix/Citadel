@@ -69,7 +69,7 @@ public class ChunkCache implements LevelReader {
         for (int k = this.chunkX; k <= i; ++k) {
             for (int l = this.chunkZ; l <= j; ++l) {
                 if (WorldChunkUtil.isEntityChunkLoaded(world, new ChunkPos(k, l)) && worldIn.getChunkSource() instanceof ServerChunkCache serverChunkCache) {
-                    final ChunkHolder holder = serverChunkCache.chunkMap.getVisibleChunkIfPresent(ChunkPos.asLong(k, l));
+                    final ChunkHolder holder = serverChunkCache.chunkMap.getVisibleChunkIfPresent(ChunkPos.pack(k, l));
                     if (holder != null) {
                         this.chunkArray[k - this.chunkX][l - this.chunkZ] = holder.getFullChunkFuture().getNow(ChunkHolder.UNLOADED_LEVEL_CHUNK).orElse(null);
                     }
@@ -78,8 +78,8 @@ public class ChunkCache implements LevelReader {
         }
         this.dimType = type;
 
-        minBuildHeight = worldIn.getMinBuildHeight();
-        maxBuildHeight = worldIn.getMaxBuildHeight();
+        minBuildHeight = worldIn.getMinY();
+        maxBuildHeight = worldIn.getMaxY() + 1;
     }
 
     /**
@@ -108,19 +108,19 @@ public class ChunkCache implements LevelReader {
     }
 
     @Override
-    public int getMinBuildHeight() {
+    public int getMinY() {
         return minBuildHeight;
     }
 
     @Override
-    public int getMaxBuildHeight() {
-        return maxBuildHeight;
+    public int getMaxY() {
+        return maxBuildHeight - 1;
     }
 
     @NotNull
     @Override
     public BlockState getBlockState(BlockPos pos) {
-        if (pos.getY() >= getMinBuildHeight() && pos.getY() < getMaxBuildHeight()) {
+        if (pos.getY() >= getMinY() && pos.getY() < (getMaxY() + 1)) {
             int i = (pos.getX() >> 4) - this.chunkX;
             int j = (pos.getZ() >> 4) - this.chunkZ;
 
@@ -138,7 +138,7 @@ public class ChunkCache implements LevelReader {
 
     @Override
     public FluidState getFluidState(final BlockPos pos) {
-        if (pos.getY() >= getMinBuildHeight() && pos.getY() < getMaxBuildHeight()) {
+        if (pos.getY() >= getMinY() && pos.getY() < (getMaxY() + 1)) {
             int i = (pos.getX() >> 4) - this.chunkX;
             int j = (pos.getZ() >> 4) - this.chunkZ;
 
@@ -155,7 +155,7 @@ public class ChunkCache implements LevelReader {
     }
 
     @Override
-    public Holder<Biome> getUncachedNoiseBiome(final int x, final int y, final int z) {
+    public Holder<Biome> getUncachedBiome(final int x, final int y, final int z) {
         return null;
     }
 
@@ -202,8 +202,8 @@ public class ChunkCache implements LevelReader {
     }
 
     @Override
-    public BiomeManager getBiomeManager() {
-        return null;
+    public net.minecraft.world.attribute.EnvironmentAttributeReader environmentAttributes() {
+        return world.environmentAttributes();
     }
 
     @Override
@@ -253,11 +253,6 @@ public class ChunkCache implements LevelReader {
 
     private boolean withinBounds(int x, int z) {
         return x >= 0 && x < chunkArray.length && z >= 0 && z < chunkArray[x].length && chunkArray[x][z] != null;
-    }
-
-    @Override
-    public float getShade(final Direction direction, final boolean b) {
-        return 0;
     }
 
     @Override

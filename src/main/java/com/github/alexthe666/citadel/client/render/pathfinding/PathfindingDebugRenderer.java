@@ -2,23 +2,20 @@ package com.github.alexthe666.citadel.client.render.pathfinding;
 
 import com.github.alexthe666.citadel.Citadel;
 import com.github.alexthe666.citadel.server.entity.pathfinding.raycoms.MNode;
-import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.Font;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderBuffers;
-import net.minecraft.core.BlockPos;
+import net.minecraft.gizmos.GizmoStyle;
+import net.minecraft.gizmos.Gizmos;
+import net.minecraft.gizmos.TextGizmo;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.NotNull;
-import org.joml.Matrix4f;
 
 import java.util.ConcurrentModificationException;
 import java.util.HashSet;
 import java.util.Set;
 
 public class PathfindingDebugRenderer {
-    public static final RenderBuffers renderBuffers = new RenderBuffers(Runtime.getRuntime().availableProcessors());
-    private static final MultiBufferSource.BufferSource renderBuffer = renderBuffers.bufferSource();
     /**
      * Set of visited nodes.
      */
@@ -35,7 +32,7 @@ public class PathfindingDebugRenderer {
     public static Set<MNode> lastDebugNodesPath = new HashSet<>();
 
     /**
-     * Render debugging information for the pathfinding system.
+     * Render debugging information for the pathfinding system using the 26.4 gizmo API.
      *
      * @param ctx rendering context
      */
@@ -62,58 +59,29 @@ public class PathfindingDebugRenderer {
     }
 
     private static void debugDrawNode(final MNode n, final int argbColor, final WorldEventContext ctx) {
-        ctx.poseStack.pushPose();
-        ctx.poseStack.translate(n.pos.getX() + 0.375d, n.pos.getY() + 0.375d, n.pos.getZ() + 0.375d);
-
         final Entity entity = Minecraft.getInstance().getCameraEntity();
-        if (n.pos.closerThan(entity.blockPosition(), 5d)) {
+        if (entity != null && n.pos.closerThan(entity.blockPosition(), 5d)) {
             renderDebugText(n, ctx);
         }
 
-        ctx.poseStack.scale(0.25F, 0.25F, 0.25F);
-
-        WorldRenderMacros.renderBox(ctx.bufferSource, ctx.poseStack, BlockPos.ZERO, BlockPos.ZERO, argbColor);
+        final AABB box = new AABB(
+            n.pos.getX() + 0.375D, n.pos.getY() + 0.375D, n.pos.getZ() + 0.375D,
+            n.pos.getX() + 0.625D, n.pos.getY() + 0.625D, n.pos.getZ() + 0.625D
+        );
+        Gizmos.cuboid(box, GizmoStyle.stroke(argbColor));
 
         if (n.parent != null) {
-            final Matrix4f lineMatrix = ctx.poseStack.last().pose();
-
-            final float pdx = n.parent.pos.getX() - n.pos.getX() + 0.125f;
-            final float pdy = n.parent.pos.getY() - n.pos.getY() + 0.125f;
-            final float pdz = n.parent.pos.getZ() - n.pos.getZ() + 0.125f;
-
-            final VertexConsumer buffer = ctx.bufferSource.getBuffer(WorldRenderMacros.LINES);
-
-            buffer.addVertex(lineMatrix, 0.5f, 0.5f, 0.5f).setColor(0.75F, 0.75F, 0.75F, 1.0F);
-            buffer.addVertex(lineMatrix, pdx / 0.25f, pdy / 0.25f, pdz / 0.25f).setColor(0.75F, 0.75F, 0.75F, 1.0F);
+            final Vec3 from = new Vec3(n.pos.getX() + 0.5D, n.pos.getY() + 0.5D, n.pos.getZ() + 0.5D);
+            final Vec3 to = new Vec3(n.parent.pos.getX() + 0.5D, n.parent.pos.getY() + 0.5D, n.parent.pos.getZ() + 0.5D);
+            Gizmos.line(from, to, 0xffbfbfbf);
         }
-
-        ctx.poseStack.popPose();
     }
 
     private static void renderDebugText(@NotNull final MNode n, final WorldEventContext ctx) {
-        final Font fontrenderer = Minecraft.getInstance().font;
-
         final String s1 = String.format("F: %.3f [%d]", n.getCost(), n.getCounterAdded());
         final String s2 = String.format("G: %.3f [%d]", n.getScore(), n.getCounterVisited());
-        final int i = Math.max(fontrenderer.width(s1), fontrenderer.width(s2)) / 2;
-
-        ctx.poseStack.pushPose();
-        ctx.poseStack.translate(0.0F, 0.75F, 0.0F);
-
-        ctx.poseStack.mulPose(Minecraft.getInstance().getEntityRenderDispatcher().cameraOrientation());
-        ctx.poseStack.scale(-0.014F, -0.014F, 0.014F);
-        ctx.poseStack.translate(0.0F, 18F, 0.0F);
-        final Matrix4f mat = ctx.poseStack.last().pose();
-
-        WorldRenderMacros.renderFillRectangle(ctx.bufferSource, ctx.poseStack, -i - 1, -5, 0, 2 * i + 2, 17, 0x7f000000);
-
-        ctx.poseStack.translate(0.0F, -5F, -0.1F);
-        fontrenderer.drawInBatch(s1, -fontrenderer.width(s1) / 2.0f, 1, 0xFFFFFFFF, false, mat, ctx.bufferSource, Font.DisplayMode.NORMAL, 0, 15728880);
-        ctx.poseStack.translate(0.0F, 8F, -0.1F);
-        fontrenderer.drawInBatch(s2, -fontrenderer.width(s2) / 2.0f, 1, 0xFFFFFFFF, false, mat, ctx.bufferSource, Font.DisplayMode.NORMAL, 0, 15728880);
-
-        ctx.poseStack.popPose();
+        final Vec3 pos = new Vec3(n.pos.getX() + 0.5D, n.pos.getY() + 0.75D, n.pos.getZ() + 0.5D);
+        Gizmos.billboardText(s1, pos.add(0.0D, 0.2D, 0.0D), TextGizmo.Style.forColorAndCentered(0xFFFFFFFF).withScale(0.25F)).setAlwaysOnTop();
+        Gizmos.billboardText(s2, pos, TextGizmo.Style.forColorAndCentered(0xFFFFFFFF).withScale(0.25F)).setAlwaysOnTop();
     }
-
-
 }

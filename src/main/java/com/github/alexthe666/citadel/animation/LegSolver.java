@@ -61,7 +61,7 @@ public class LegSolver {
             this.prevHeight = this.height;
             double posY = entity.getY();
             float settledHeight = this.settle(entity, entity.getX() + sideX * this.side + forwardX * this.forward, posY, entity.getZ() + sideZ * this.side + forwardZ * this.forward, this.height);
-            this.height = Mth.clamp(settledHeight, -this.range * scale, this.range * scale);
+            this.height = Math.clamp(settledHeight, -this.range * scale, this.range * scale);
         }
 
         private float settle(LivingEntity entity, double x, double y, double z, float height) {
