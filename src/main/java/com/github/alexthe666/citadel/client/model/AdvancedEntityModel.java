@@ -19,6 +19,11 @@ public abstract class AdvancedEntityModel<T extends EntityRenderState> extends B
     private final Map<String, TextureOffset> modelTextureMap = Maps.newHashMap();
     public int texWidth = 32;
     public int texHeight = 32;
+    /**
+     * Baby flag carried over from the 1.20.1 model base. Populated from the render state before
+     * animation so legacy models can keep branching on {@code this.young}.
+     */
+    public boolean young;
     public AdvancedEntityModel(){
         super();
     }
