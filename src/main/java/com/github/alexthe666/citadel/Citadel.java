@@ -4,6 +4,7 @@ import com.github.alexthe666.citadel.config.ConfigHolder;
 import com.github.alexthe666.citadel.config.ServerConfig;
 import com.github.alexthe666.citadel.item.ItemCitadelBook;
 import com.github.alexthe666.citadel.item.ItemCitadelDebug;
+import com.github.alexthe666.citadel.item.component.CustomRenderDisplay;
 import com.github.alexthe666.citadel.server.entity.CitadelEntityData;
 
 
@@ -79,6 +80,7 @@ public class Citadel {
 
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<Identifier>> ICON_LOCATION = DATA_COMPONENTS.registerComponentType("icon_location", builder -> builder.persistent(Identifier.CODEC).networkSynchronized(Identifier.STREAM_CODEC));
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<ResourceKey<MobEffect>>> DISPLAY_EFFECT = DATA_COMPONENTS.registerComponentType("display_effect", builder -> builder.persistent(ResourceKey.codec(Registries.MOB_EFFECT)).networkSynchronized(ResourceKey.streamCodec(Registries.MOB_EFFECT)));
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<CustomRenderDisplay>> CUSTOM_RENDER_DISPLAY = DATA_COMPONENTS.registerComponentType("custom_render_display", builder -> builder.persistent(CustomRenderDisplay.CODEC));
 
     public static final Supplier<Block> LECTERN = BLOCKS.register("lectern", () -> new CitadelLecternBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.LECTERN).setId(ResourceKey.create(Registries.BLOCK, Identifier.fromNamespaceAndPath("citadel", "lectern")))));
 
@@ -97,6 +99,8 @@ public class Citadel {
         if (FMLEnvironment.getDist().isClient()) {
             NeoForge.EVENT_BUS.register(PROXY);
             ClientProxy.BLOCK_ENTITY_RENDERERS.register(bus);
+            ClientProxy.SPECIAL_MODEL_RENDERERS.register(bus);
+            ClientProxy.ITEM_MODELS.register(bus);
         }
         modContainer.registerConfig(ModConfig.Type.SYNCED, ConfigHolder.SERVER_SPEC);
         NeoForge.EVENT_BUS.register(new CitadelEvents());

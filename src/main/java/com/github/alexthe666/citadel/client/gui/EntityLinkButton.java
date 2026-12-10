@@ -18,6 +18,8 @@ import java.util.Map;
 public class EntityLinkButton extends Button {
 
     private static final Map<EntityType<?>, Entity> renderedEntities = new HashMap<>();
+    private static final Map<EntityType<?>, EntityRenderState> cachedRenderStates = new HashMap<>();
+    private static final Map<EntityType<?>, Integer> cachedRenderTicks = new HashMap<>();
     private final EntityLinkData data;
     private final GuiBasicBook bookGUI;
 
@@ -46,8 +48,18 @@ public class EntityLinkButton extends Button {
         }
 
         if (model != null) {
-            model.tickCount = Minecraft.getInstance().player.tickCount;
-            EntityRenderState renderState = GuiBasicBook.createEntityRenderState(model);
+            int tickCount = Minecraft.getInstance().player.tickCount;
+            model.tickCount = tickCount;
+            // Re-extracting render state for every icon every frame is the main
+            // cost of the index page in 26.4's deferred renderer. Preview
+            // animation advances on game ticks anyway, so cache per tickCount.
+            EntityRenderState renderState = cachedRenderStates.get(data.entity());
+            Integer cachedTick = cachedRenderTicks.get(data.entity());
+            if (renderState == null || cachedTick == null || cachedTick != tickCount) {
+                renderState = GuiBasicBook.createEntityRenderState(model);
+                cachedRenderStates.put(data.entity(), renderState);
+                cachedRenderTicks.put(data.entity(), tickCount);
+            }
             int x0 = x + Math.round(f * 4);
             int y0 = y + Math.round(f * 4);
             int x1 = x + Math.round(f * 20);

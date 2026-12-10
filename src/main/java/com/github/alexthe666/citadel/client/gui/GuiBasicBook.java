@@ -92,6 +92,14 @@ public abstract class GuiBasicBook extends Screen {
      * Creates a reusable GUI render state for an entity.
      */
     public static EntityRenderState createEntityRenderState(Entity entity) {
+        try {
+            entity.getId();
+        } catch (IllegalStateException ignored) {
+            // Preview entities are created without being added to a level, so
+            // vanilla never assigns an ID and 26.4 getId() throws on id 0.
+            // Render-state extraction only uses the ID as a seed, so assign a dummy.
+            entity.setId(-1);
+        }
         EntityRenderDispatcher dispatcher = Minecraft.getInstance().getEntityRenderDispatcher();
         EntityRenderer<? super Entity, ?> renderer = dispatcher.getRenderer(entity);
         EntityRenderState state = renderer.createRenderState(entity, 1.0F);
@@ -467,11 +475,12 @@ public abstract class GuiBasicBook extends Screen {
     }
 
     protected int getTextColor() {
-        return 0X303030;
+        // 26.4 text colors are ARGB: a bare RGB literal has alpha 0 (invisible)
+        return 0xFF303030;
     }
 
     protected int getTitleColor() {
-        return 0XBAAC98;
+        return 0xFFBAAC98;
     }
 
     public abstract Identifier getRootPage();

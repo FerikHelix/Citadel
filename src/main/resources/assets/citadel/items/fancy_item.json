@@ -1,0 +1,7 @@
+{
+  "model": {
+    "type": "citadel:custom_render_display",
+    "base": "citadel:item/fancy_item",
+    "model": {}
+  }
+}

@@ -3,6 +3,11 @@ package com.github.alexthe666.citadel;
 import com.github.alexthe666.citadel.animation.IAnimatedEntity;
 import com.github.alexthe666.citadel.client.gui.GuiCitadelBook;
 import com.github.alexthe666.citadel.client.render.CitadelLecternRenderer;
+import com.github.alexthe666.citadel.client.render.FancyItemRenderer;
+import com.github.alexthe666.citadel.client.render.item.FancyItemModel;
+import com.mojang.serialization.MapCodec;
+import net.minecraft.client.renderer.item.ItemModel;
+import net.minecraft.client.renderer.special.SpecialModelRenderer;
 import com.github.alexthe666.citadel.client.render.pathfinding.WorldEventContext;
 import com.github.alexthe666.citadel.client.tick.ClientTickRateTracker;
 import com.github.alexthe666.citadel.server.entity.CitadelEntityData;
@@ -38,9 +43,16 @@ public class ClientProxy extends ServerProxy {
     public static final DeferredRegister<net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider<?, ?>> BLOCK_ENTITY_RENDERERS =
             DeferredRegister.create(ClientRegistries.BLOCK_ENTITY_RENDERER, "citadel");
 
+    public static final DeferredRegister<MapCodec<? extends SpecialModelRenderer.Unbaked<?>>> SPECIAL_MODEL_RENDERERS =
+            DeferredRegister.create(ClientRegistries.SPECIAL_MODEL_RENDERER_TYPE, "citadel");
+    public static final DeferredRegister<MapCodec<? extends ItemModel.Unbaked>> ITEM_MODELS =
+            DeferredRegister.create(ClientRegistries.ITEM_MODEL_TYPE, "citadel");
+
     static {
         BLOCK_ENTITY_RENDERERS.register("lectern",
                 () -> (net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider) CitadelLecternRenderer::new);
+        SPECIAL_MODEL_RENDERERS.register("fancy_item", () -> FancyItemRenderer.Unbaked.MAP_CODEC);
+        ITEM_MODELS.register("custom_render_display", () -> FancyItemModel.Unbaked.MAP_CODEC);
     }
 
     @SubscribeEvent
