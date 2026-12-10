@@ -96,7 +96,7 @@ public class Citadel {
         // Only register ClientProxy to event bus - ServerProxy has no @SubscribeEvent methods
         if (FMLEnvironment.getDist().isClient()) {
             NeoForge.EVENT_BUS.register(PROXY);
-            ((ClientProxy) PROXY).registerClientRegistries(bus);
+            ClientProxy.BLOCK_ENTITY_RENDERERS.register(bus);
         }
         modContainer.registerConfig(ModConfig.Type.SYNCED, ConfigHolder.SERVER_SPEC);
         NeoForge.EVENT_BUS.register(new CitadelEvents());

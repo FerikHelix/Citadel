@@ -16,10 +16,10 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-import net.neoforged.bus.api.IEventBus;
+import net.minecraft.client.core.registries.ClientRegistries;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
-import net.neoforged.neoforge.client.registries.DeferredClientRegister;
+import net.neoforged.neoforge.registries.DeferredRegister;
 import net.neoforged.neoforge.common.NeoForge;
 
 public class ClientProxy extends ServerProxy {
@@ -31,20 +31,16 @@ public class ClientProxy extends ServerProxy {
     public void onClientInit() {
     }
 
-    // 26.4 client registries freeze before InitializeClientRegistriesEvent,
-    // so the lectern renderer must go through a DeferredClientRegister
-    // (registers during the RegisterEvent phase) instead of manual
-    // Registry.register at init time.
-    public static final DeferredClientRegister.BlockEntityRenderers BLOCK_ENTITY_RENDERERS =
-            new DeferredClientRegister.BlockEntityRenderers("citadel");
+    // NeoForge 26.4.0.4-beta removed DeferredClientRegister. Plain
+    // DeferredRegister against the vanilla client registry key registers
+    // during the RegisterEvent phase, while the client registries are
+    // temporarily unfrozen.
+    public static final DeferredRegister<net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider<?, ?>> BLOCK_ENTITY_RENDERERS =
+            DeferredRegister.create(ClientRegistries.BLOCK_ENTITY_RENDERER, "citadel");
 
     static {
         BLOCK_ENTITY_RENDERERS.register("lectern",
                 () -> (net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider) CitadelLecternRenderer::new);
-    }
-
-    public void registerClientRegistries(IEventBus bus) {
-        BLOCK_ENTITY_RENDERERS.register(bus);
     }
 
     @SubscribeEvent
