@@ -2,6 +2,7 @@ package com.github.alexthe666.citadel;
 
 import com.github.alexthe666.citadel.animation.IAnimatedEntity;
 import com.github.alexthe666.citadel.client.gui.GuiCitadelBook;
+import com.github.alexthe666.citadel.client.render.CitadelLecternRenderer;
 import com.github.alexthe666.citadel.client.render.pathfinding.WorldEventContext;
 import com.github.alexthe666.citadel.client.tick.ClientTickRateTracker;
 import com.github.alexthe666.citadel.server.entity.CitadelEntityData;
@@ -15,8 +16,10 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import net.neoforged.bus.api.IEventBus;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
+import net.neoforged.neoforge.client.registries.DeferredClientRegister;
 import net.neoforged.neoforge.common.NeoForge;
 
 public class ClientProxy extends ServerProxy {
@@ -28,8 +31,24 @@ public class ClientProxy extends ServerProxy {
     public void onClientInit() {
     }
 
+    // 26.4 client registries freeze before InitializeClientRegistriesEvent,
+    // so the lectern renderer must go through a DeferredClientRegister
+    // (registers during the RegisterEvent phase) instead of manual
+    // Registry.register at init time.
+    public static final DeferredClientRegister.BlockEntityRenderers BLOCK_ENTITY_RENDERERS =
+            new DeferredClientRegister.BlockEntityRenderers("citadel");
+
+    static {
+        BLOCK_ENTITY_RENDERERS.register("lectern",
+                () -> (net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider) CitadelLecternRenderer::new);
+    }
+
+    public void registerClientRegistries(IEventBus bus) {
+        BLOCK_ENTITY_RENDERERS.register(bus);
+    }
+
     @SubscribeEvent
-    public void renderWorldLastEvent(RenderLevelStageEvent event) {
+    public void renderWorldLastEvent(RenderLevelStageEvent.AfterOpaqueBlocks event) {
         if (Pathfinding.isDebug()) {
             WorldEventContext.INSTANCE.renderWorldLastEvent(event);
         }

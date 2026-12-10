@@ -36,7 +36,7 @@ public abstract class MinecraftServerMixin implements ModifiableTickRateServer {
             remap = CitadelConstants.REMAPREFS,
             at = @At(
                     value = "INVOKE",
-                    target = "Lnet/minecraft/server/MinecraftServer;startMetricsRecordingTick()V",
+                    target = "Lnet/minecraft/server/MinecraftServer;processPacketsAndTick(Z)V",
                     shift = At.Shift.BEFORE
             )
     )

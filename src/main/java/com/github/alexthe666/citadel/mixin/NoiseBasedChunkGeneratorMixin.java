@@ -13,7 +13,7 @@ import net.minecraft.world.level.levelgen.material.rule.MaterialRule;
 public class NoiseBasedChunkGeneratorMixin {
 
     @ModifyExpressionValue(
-            method = {"buildTerrain(Lnet/minecraft/world/level/chunk/ChunkAccess;Lnet/minecraft/world/level/levelgen/blending/Blender;Lnet/minecraft/world/level/levelgen/RandomState;Lnet/minecraft/world/level/StructureManager;Lnet/minecraft/world/level/levelgen/WorldGenRegion;Ljava/util/Set;Lnet/minecraft/world/level/levelgen/NoiseSettings;)Lnet/minecraft/world/level/chunk/ChunkAccess;"},
+            method = {"buildTerrain(Lnet/minecraft/world/level/chunk/ChunkAccess;Lnet/minecraft/world/level/levelgen/blending/Blender;Lnet/minecraft/world/level/levelgen/RandomState;Lnet/minecraft/world/level/StructureManager;Lnet/minecraft/server/level/WorldGenRegion;Ljava/util/Set;Lnet/minecraft/world/level/levelgen/NoiseSettings;)Lnet/minecraft/world/level/chunk/ChunkAccess;"},
             at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/levelgen/NoiseGeneratorSettings;materialRule()Lnet/minecraft/core/Holder;"))
     private Holder<MaterialRule> citadel$mergeMaterialRules(Holder<MaterialRule> original) {
         return Holder.direct(SurfaceRulesManager.mergeOverworldRules(original.value()));
